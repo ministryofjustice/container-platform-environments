@@ -1,0 +1,92 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: oauth2-proxy
+  labels:
+    app: oauth2-proxy
+spec:
+  replicas: {{ .Values.oauth2.replicaCount }}
+  selector:
+    matchLabels:
+      app: oauth2-proxy
+  template:
+    metadata:
+      labels:
+        app: oauth2-proxy
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: oauth2-proxy
+          image: "{{ .Values.oauth2.image.repository }}:{{ .Values.oauth2.image.tag }}"
+          imagePullPolicy: {{ .Values.oauth2.image.pullPolicy }}
+          args:
+            - --provider={{ .Values.oauth2.provider }}
+            - --oidc-issuer-url={{ .Values.oauth2.oidcIssuerUrl }}
+            - --upstream={{ .Values.oauth2.upstream }}
+            - --http-address={{ .Values.oauth2.httpAddress }}
+            - --email-domain={{ .Values.oauth2.emailDomain }}
+            - --cookie-secure={{ .Values.oauth2.cookieSecure }}
+            - --cookie-refresh={{ .Values.oauth2.cookieRefresh }}
+            - --cookie-expire={{ .Values.oauth2.cookieExpire }}
+            - --skip-provider-button={{ .Values.oauth2.skipProviderButton }}
+            - --reverse-proxy={{ .Values.oauth2.reverseProxy }}
+            - --silence-ping-logging={{ .Values.oauth2.silencePingLogging }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.oauth2.service.targetPort }}
+              protocol: TCP
+          env:
+            - name: OAUTH2_PROXY_CLIENT_ID
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.oauth2.secrets.clientIdSecret }}
+                  key: {{ .Values.oauth2.secrets.clientIdKey }}
+            - name: OAUTH2_PROXY_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.oauth2.secrets.clientSecretSecret }}
+                  key: {{ .Values.oauth2.secrets.clientSecretKey }}
+            - name: OAUTH2_PROXY_COOKIE_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.oauth2.secrets.cookieSecretSecret }}
+                  key: {{ .Values.oauth2.secrets.cookieSecretKey }}
+          readinessProbe:
+            httpGet:
+              path: /ping
+              port: http
+            initialDelaySeconds: 2
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /ping
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 20
+            timeoutSeconds: 3
+            failureThreshold: 3
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 65534
+          resources:
+            requests:
+              cpu: {{ .Values.oauth2.resources.requests.cpu }}
+              memory: {{ .Values.oauth2.resources.requests.memory }}
+            limits:
+              cpu: {{ .Values.oauth2.resources.limits.cpu }}
+              memory: {{ .Values.oauth2.resources.limits.memory }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
