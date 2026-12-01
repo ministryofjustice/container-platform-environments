@@ -1,7 +1,7 @@
 product: welcome-to-octo
 bu: octo
 owner:
-  team: octo
+  team: integration-hub
   slack: "#container-platform-alpha-users"
   source: https://github.com/ministryofjustice/welcome-to-octo
 environments:
