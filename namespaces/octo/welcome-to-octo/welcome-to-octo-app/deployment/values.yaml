@@ -1,12 +1,9 @@
 replicaCount: 1
 
 image:
-  # repository: ghcr.io/ministryofjustice/welcome-to-octo
-  # tag: "feature-host-on-cp3-a51062b"
-  # digest: "sha256:a06211335dd26c4273e780dee2d06489a8786e0949e2d7b69a20683879985894"
-  repository: nginxinc/nginx-unprivileged
-  tag: "1.27.4"
-  digest: "sha256:663d1f83b634d625f3c36b323b21cc5c2c4ed5ebf912a01bfe13cce2f455e92e"
+  repository: ghcr.io/ministryofjustice/welcome-to-octo
+  tag: "feature-host-on-cp3-a51062b"
+  digest: "sha256:a06211335dd26c4273e780dee2d06489a8786e0949e2d7b69a20683879985894"
 
 resources:
   requests:
@@ -19,3 +16,43 @@ resources:
 service:
   port: 80
   targetPort: 8080
+
+# HTTPRoute disabled by default - all traffic goes through oauth2-proxy
+enableHttpRoute: false
+
+# OAuth2 Proxy Configuration
+oauth2:
+  replicaCount: 2
+  image:
+    repository: quay.io/oauth2-proxy/oauth2-proxy
+    tag: "v7.6.0"
+    pullPolicy: IfNotPresent
+  service:
+    type: ClusterIP
+    port: 4180
+    targetPort: 4180
+  provider: oidc
+  oidcIssuerUrl: https://login.microsoftonline.com/c6874728-71e6-41fe-a9e1-2e8c36776ad8/v2.0
+  upstream: http://welcome-to-octo-app:80
+  httpAddress: 0.0.0.0:4180
+  emailDomain: "*"
+  cookieSecure: "true"
+  cookieRefresh: 1h
+  cookieExpire: 168h
+  skipProviderButton: "true"
+  reverseProxy: "true"
+  silencePingLogging: "true"
+  resources:
+    requests:
+      cpu: 10m
+      memory: 32Mi
+    limits:
+      cpu: 100m
+      memory: 64Mi
+  secrets:
+    clientIdSecret: entra-oauth2-proxy
+    clientIdKey: client-id
+    clientSecretSecret: entra-oauth2-proxy
+    clientSecretKey: client-secret
+    cookieSecretSecret: oauth2-proxy-cookie-secret
+    cookieSecretKey: cookie-secret
