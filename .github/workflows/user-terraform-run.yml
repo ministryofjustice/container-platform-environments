@@ -4,15 +4,15 @@ on:
   workflow_call:
     inputs:
       apply:
-        description: 'Apply after plan'
+        description: "Apply after plan"
         type: boolean
         default: false
       base-sha:
-        description: 'PR base SHA or push before SHA'
+        description: "PR base SHA or push before SHA"
         required: true
         type: string
       head-sha:
-        description: 'PR head SHA or push after SHA'
+        description: "PR head SHA or push after SHA"
         required: true
         type: string
 
@@ -141,3 +141,17 @@ jobs:
           fi
 
           echo "Resolved account ID for $ACCOUNT_NAME (${#id} digits)"
+
+        # PLAN
+        # if apply == false
+        # assume respective account plan role, i.e container-platform-octo-nonlive-tf-plan
+        # terraform init, configures the backend and downloads providers
+        # terraform workspace select (select jake-hello-world-dev)
+        # terraform plan, provider keeps current role
+
+        # APPLY
+        # if apply == true
+        # assume respective account apply role, i.e container-platform-octo-nonlive-tf-apply
+        # terraform init, configures the backend and downloads providers
+        # terraform workspace select (select jake-hello-world-dev)
+        # terraform apply, provider keeps current role
