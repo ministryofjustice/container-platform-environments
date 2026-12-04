@@ -1,6 +1,6 @@
 # Container Platform Environments
 
-[![Ministry of Justice Repository Compliance Badge](https://github-community.service.justice.gov.uk/repository-standards/api/container-platform-environments/badge)](https://github-community.service.justice.gov.uk/repository-standards/container-platform-environments)
+[![MOJ Repository Compliance Badge](https://github-community.service.justice.gov.uk/repository-standards/api/container-platform-environments/badge)](https://github-community.service.justice.gov.uk/repository-standards/technical-standard/repositories/container-platform-environments)
 
 To use this repository please read the [user guidance](https://user-guide.development.container-platform.service.justice.gov.uk/).
 
