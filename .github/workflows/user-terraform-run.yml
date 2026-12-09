@@ -87,6 +87,9 @@ jobs:
     if: needs.discover.outputs.has-targets == 'true'
     name: ${{ matrix.bu }} - ${{ matrix.product }} (${{ matrix.environment }}) - ${{ inputs.apply && 'apply' || 'plan' }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.discover.outputs.matrix) }}
@@ -122,7 +125,6 @@ jobs:
           passphrase: ${{ secrets.PASSPHRASE }}
           secret_name: ENVIRONMENT_MANAGEMENT
 
-      # this step can be removed once we have a real step to consume the account ID, it is just for demonstration purposes
       - name: Look up account ID
         id: account
         env:
@@ -141,3 +143,35 @@ jobs:
           fi
 
           echo "Resolved account ID for $ACCOUNT_NAME (${#id} digits)"
+          echo "::add-mask::$id"
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+
+      - name: Configure AWS credentials
+        if: ${{ !inputs.apply }}
+        uses: aws-actions/configure-aws-credentials@e6de054238d6b7531b4efff3b6587d9aade6a06c # v6.2.3
+        with:
+          role-to-assume: arn:aws:iam::${{ steps.account.outputs.id }}:role/github-actions-cp3-user-terraform-plan
+          aws-region: eu-west-2
+
+      - name: Set up Terraform
+        if: ${{ !inputs.apply }}
+        uses: hashicorp/setup-terraform@5e8dbf3c6d9deaf4193ca7a8fb23f2ac83bb6c85 # v4.0.0
+        with:
+          terraform_version: 1.14.8
+
+      - name: Terraform init
+        if: ${{ !inputs.apply }}
+        working-directory: namespaces/${{ matrix.bu }}/${{ matrix.product }}/resources
+        run: terraform init -input=false
+
+      - name: Select or create workspace
+        if: ${{ !inputs.apply }}
+        working-directory: namespaces/${{ matrix.bu }}/${{ matrix.product }}/resources
+        env:
+          NAMESPACE: ${{ matrix.namespace }}
+        run: terraform workspace select -or-create "$NAMESPACE"
+
+      - name: Terraform plan
+        if: ${{ !inputs.apply }}
+        working-directory: namespaces/${{ matrix.bu }}/${{ matrix.product }}/resources
+        run: terraform plan -input=false -lock-timeout=5m | ../../../../scripts/redaction.sh
